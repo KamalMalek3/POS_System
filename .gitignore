@@ -1,0 +1,14 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.*.local
+
+# Logs & OS clutter
+*.log
+npm-debug.log*
+.DS_Store

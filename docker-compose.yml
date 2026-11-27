@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    profiles: ["with-db"]
+    environment:
+      POSTGRES_USER: ${PGUSER:-postgres}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-postgres}
+      POSTGRES_DB: ${PGDATABASE:-pos_system}
+    ports:
+      - "${PGPORT:-5432}:5432"
+    volumes:
+      - pos_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-postgres} -d ${PGDATABASE:-pos_system}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file:
+      - .env
+    environment:
+      PORT: ${PORT:-3000}
+      PGHOST: ${DOCKER_PGHOST:-host.docker.internal}
+      PGPORT: ${PGPORT:-5432}
+      DATABASE_URL: postgresql://${PGUSER:-postgres}:${PGPASSWORD:-postgres}@${DOCKER_PGHOST:-host.docker.internal}:${PGPORT:-5432}/${PGDATABASE:-pos_system}?schema=public
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${PORT:-3000}:3000"
+    restart: unless-stopped
+
+volumes:
+  pos_pgdata:

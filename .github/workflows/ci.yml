@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: pos_system
+      PGTESTDATABASE: pos_system_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pos_system?schema=public
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pos_system_test?schema=public
+      JWT_ACCESS_SECRET: ci-test-jwt-access-secret-minimum-32-characters
+      JWT_ACCESS_TTL_SECONDS: 900
+      REFRESH_TOKEN_TTL_DAYS: 30
+      CORS_ORIGINS: http://localhost:3001
+      THROTTLE_TTL_MS: 60000
+      THROTTLE_LIMIT: 1000
+      DEFAULT_ADMIN_EMAIL: admin@pos.local
+      DEFAULT_ADMIN_PASSWORD: ChangeMe123!
+      DEFAULT_ADMIN_NAME: System Administrator
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run database migrations and seeds
+        run: |
+          ./database/scripts/migrate.sh --create-db --db pos_system --seed
+          ./database/scripts/migrate.sh --create-db --db pos_system_test --seed
+
+      - name: Verify database invariants and concurrency
+        run: npm run db:verify
+
+      - name: Typecheck & build monorepo
+        run: npm run typecheck && npm run build
+
+      - name: Run unit tests
+        run: npm run test:api
+
+      - name: Run API integration tests
+        run: npm run test:e2e

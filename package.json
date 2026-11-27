@@ -1,0 +1,20 @@
+{
+  "name": "pos-system-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @pos/shared && npm run build -w @pos/api",
+    "typecheck": "npm run build -w @pos/shared && npm run typecheck -w @pos/api",
+    "dev:api": "npm run start:dev -w @pos/api",
+    "test:api": "npm run test -w @pos/api",
+    "test:e2e": "npm run test:e2e -w @pos/api",
+    "db:migrate": "./database/scripts/migrate.sh --create-db --db pos_system --seed",
+    "db:migrate:test": "./database/scripts/migrate.sh --create-db --db pos_system_test --seed",
+    "db:verify": "PGPASSWORD=postgres psql -h localhost -p 5432 -U postgres -d pos_system_test -v ON_ERROR_STOP=1 -f database/tests/verify_invariants.sql && ./database/tests/test_concurrency.sh",
+    "seed:admin": "npm run seed:admin -w @pos/api"
+  }
+}
